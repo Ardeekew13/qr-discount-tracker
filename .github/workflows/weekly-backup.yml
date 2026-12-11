@@ -1,0 +1,20 @@
+# Replaces the Vercel Cron in vercel.json now that the app runs on Render.
+# Needs two repo secrets (Settings > Secrets and variables > Actions):
+#   APP_URL     e.g. https://qr-discount-tracker.onrender.com
+#   CRON_SECRET same value as the CRON_SECRET env var on Render
+name: Weekly data backup
+on:
+  schedule:
+    - cron: "0 3 * * 0" # Sundays 03:00 UTC, same as before
+  workflow_dispatch: {}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call backup endpoint
+        run: |
+          # First request wakes the free Render service if it's asleep
+          curl -s -o /dev/null --max-time 90 "${{ secrets.APP_URL }}/" || true
+          curl -fsS --max-time 120 \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/cron/backup"
